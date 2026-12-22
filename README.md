@@ -38,6 +38,15 @@ Build a role-based access matrix with conditions like MFA, network, working hour
 | **Tools** | Next.js 15 (App Router), React 19, Server Actions, Route Handlers, Neon Postgres (pg), shared @pillar/core package (sign-in, database, SVG charts), Vercel, RBAC policy engine, SHA-256 hash chain (Node crypto) |
 | **Architecture** | Browser → Next.js 15 App Router on Vercel (React Server Components and Server Actions) → RBAC policy engine and traffic simulator, with a SHA-256 hash-chained audit log → shared core: cookie sessions with scrypt-hashed passwords → Neon Postgres (own table prefix) |
 
+## Accessibility and quality
+
+- Every field has a name a screen reader reads out, including the fields inside tables.
+- A "Skip to content" link, a clear keyboard focus ring, and dialogs that keep focus inside until you close them.
+- Text colours meet contrast guidelines, and buttons are at least 40 px tall on phones.
+- Loading, error and "page not found" screens, so nothing ever shows a blank page.
+- A share image and preview text for links posted in chats and social apps.
+- Security headers (HSTS, no-sniff, frame and referrer rules) on every response.
+
 ## Outcome
 
 Access that is easy to reason about, decisions that explain themselves and a log that shows if anyone tampered with it. Concept app: every company, person and figure in the demo is fictional.
