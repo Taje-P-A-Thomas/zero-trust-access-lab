@@ -4,7 +4,7 @@ Design who can do what, then watch every request get checked by a live policy en
 
 **Live demo:** https://taje-rbac-security-matrix.vercel.app  
 **Portfolio pillar:** Data & Governance  
-**More of my work:** [all projects](https://github.com/tret234/Taje_P_A_Thomas_AI_Systems_Portfolio)
+**More of my work:** [all projects](https://github.com/Taje-P-A-Thomas/Taje_P_A_Thomas_AI_Systems_Portfolio)
 
 ![Screenshot](docs/screenshot.jpg)
 
