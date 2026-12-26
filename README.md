@@ -1,5 +1,7 @@
 # Zero-Trust Access Lab
 
+![CI](https://github.com/Taje-P-A-Thomas/zero-trust-access-lab/actions/workflows/ci.yml/badge.svg)
+
 Design who can do what, then watch every request get checked by a live policy engine and written to a tamper-evident audit log.
 
 **Live demo:** https://taje-rbac-security-matrix.vercel.app  
@@ -50,6 +52,12 @@ Build a role-based access matrix with conditions like MFA, network, working hour
 ## Outcome
 
 Access that is easy to reason about, decisions that explain themselves and a log that shows if anyone tampered with it. Concept app: every company, person and figure in the demo is fictional.
+
+## Checks
+
+`npm run lint`, `npm run format:check` and `npm test` (unit tests of the calculations) run anywhere.
+`npm run build && npm run test:smoke` starts the app against a Postgres `DATABASE_URL` and opens every page.
+GitHub Actions runs all of these on every push.
 
 ## Run it on your own computer
 
