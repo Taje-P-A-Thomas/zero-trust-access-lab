@@ -4,24 +4,37 @@ import { PageHead, Card, Seg } from '@pillar/core/ui';
 import { api } from '@pillar/core/fmt';
 import { ACTIONS, NETWORKS, decide } from '@/lib/policy';
 
+/**
+ * @param {{ model: import('@/lib/types').Model, initialPrincipal: number | null }} props
+ */
 export default function Tester({ model, initialPrincipal }) {
   const first = model.principals.find((p) => p.id === initialPrincipal) || model.principals[0];
-  const [f, setF] = useState({
-    principal_id: first?.id,
-    resource: model.resources[0]?.slug,
-    action: 'read',
-    mfa: first?.mfa ?? true,
-    network: 'office',
-    hour: 10,
-    amount: '',
-  });
-  const [res, setRes] = useState(null);
+  const [f, setF] = useState(
+    /** @type {{ principal_id: number | undefined, resource: string | undefined, action: string, mfa: boolean,
+     *   network: import('@/lib/types').Network, hour: number | string, amount: number | string }} */ ({
+      principal_id: first?.id,
+      resource: model.resources[0]?.slug,
+      action: 'read',
+      mfa: first?.mfa ?? true,
+      network: 'office',
+      hour: 10,
+      amount: '',
+    }),
+  );
+  // The last request sent and what came back.
+  const [res, setRes] = useState(
+    /** @type {{ allow: boolean, reason: string, seq: number, status: number, body?: object, req?: string } | null} */ (
+      null
+    ),
+  );
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   const [mode, setMode] = useState('engine');
+  /** @template {keyof typeof f} K @param {K} k @param {(typeof f)[K]} v */
   const set = (k, v) => setF((x) => ({ ...x, [k]: v }));
   const principal = model.principals.find((p) => p.id === f.principal_id);
   const resource = model.resources.find((r) => r.slug === f.resource);
+  /** @type {import('@/lib/types').Ctx} */
   const ctx = {
     mfa: f.mfa,
     network: f.network,
@@ -61,14 +74,14 @@ export default function Tester({ model, initialPrincipal }) {
           status: r.decision.allow ? 200 : 403,
         });
       } else {
-        const VERB = {
+        const VERB = /** @type {Record<string, string>} */ ({
           read: 'GET',
           export: 'GET',
           create: 'POST',
           approve: 'POST',
           update: 'PATCH',
           delete: 'DELETE',
-        }[f.action];
+        })[f.action];
         const path = `/api/gw/${f.resource}${['update', 'delete', 'approve'].includes(f.action) ? '/1042' : ''}${f.action === 'approve' ? '/approve' : f.action === 'export' ? '/export' : ''}`;
         const r = await fetch(path, {
           method: VERB,
@@ -93,7 +106,7 @@ export default function Tester({ model, initialPrincipal }) {
         });
       }
     } catch (e) {
-      setErr(e.message);
+      setErr(/** @type {Error} */ (e).message);
     } finally {
       setBusy(false);
     }
@@ -149,7 +162,12 @@ export default function Tester({ model, initialPrincipal }) {
             </div>
             <div className="stack">
               <label className="f">Network</label>
-              <select value={f.network} onChange={(e) => set('network', e.target.value)}>
+              <select
+                value={f.network}
+                onChange={(e) =>
+                  set('network', /** @type {import('@/lib/types').Network} */ (e.target.value))
+                }
+              >
                 {NETWORKS.map((n) => (
                   <option key={n}>{n}</option>
                 ))}

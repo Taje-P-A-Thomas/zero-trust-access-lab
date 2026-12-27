@@ -25,7 +25,8 @@ export const PATCH = handler(db, async ({ user, params, body }) => {
       ),
     };
   } catch (e) {
-    if (e.code === '23505') throw fail(409, 'A role with that name already exists.');
+    if (/** @type {Error & { code?: string }} */ (e).code === '23505')
+      throw fail(409, 'A role with that name already exists.');
     throw e;
   }
 });

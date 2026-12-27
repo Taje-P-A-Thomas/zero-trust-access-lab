@@ -5,16 +5,21 @@ import { PageHead, Card, Modal } from '@pillar/core/ui';
 import { F, api } from '@pillar/core/fmt';
 import { RULE_LABEL } from './Overview';
 
+/** @typedef {import('@/lib/types').AuditRow} AuditRow */
+/**
+ * @param {{ model: import('@/lib/types').Model, first: { rows: AuditRow[], total: number } }} props
+ */
 export default function Audit({ model, first }) {
   const router = useRouter();
   const [data, setData] = useState(first);
   const [f, setF] = useState({ decision: '', principal: '', resource: '', q: '' });
   const [page, setPage] = useState(0);
-  const [chain, setChain] = useState(null);
+  const [chain, setChain] = useState(/** @type {import('@/lib/types').ChainCheck | null} */ (null));
   const [busy, setBusy] = useState('');
   const [msg, setMsg] = useState('');
   const [err, setErr] = useState('');
-  const [row, setRow] = useState(null);
+  // The entry open in the detail dialog.
+  const [row, setRow] = useState(/** @type {AuditRow | null} */ (null));
   const [clear, setClear] = useState(false);
   async function load(nf = f, p = 0) {
     setErr('');
@@ -27,9 +32,10 @@ export default function Audit({ model, first }) {
       setData(await api('/api/audit?' + qs));
       setPage(p);
     } catch (e) {
-      setErr(e.message);
+      setErr(/** @type {Error} */ (e).message);
     }
   }
+  /** @param {keyof typeof f} k @param {string} v */
   const setFilter = (k, v) => {
     const nf = { ...f, [k]: v };
     setF(nf);
@@ -40,11 +46,12 @@ export default function Audit({ model, first }) {
     try {
       setChain(await api('/api/audit/verify'));
     } catch (e) {
-      setErr(e.message);
+      setErr(/** @type {Error} */ (e).message);
     } finally {
       setBusy('');
     }
   }
+  /** @param {number} n how many requests to simulate */
   async function sim(n) {
     setBusy('sim');
     setMsg('');
@@ -55,7 +62,7 @@ export default function Audit({ model, first }) {
       await load(f);
       router.refresh();
     } catch (e) {
-      setErr(e.message);
+      setErr(/** @type {Error} */ (e).message);
     } finally {
       setBusy('');
     }
@@ -70,7 +77,7 @@ export default function Audit({ model, first }) {
       setChain(null);
       await load(f, page);
     } catch (e) {
-      setErr(e.message);
+      setErr(/** @type {Error} */ (e).message);
     } finally {
       setBusy('');
     }
@@ -84,7 +91,7 @@ export default function Audit({ model, first }) {
       await load(f);
       router.refresh();
     } catch (e) {
-      setErr(e.message);
+      setErr(/** @type {Error} */ (e).message);
     }
   }
   const pages = Math.ceil(data.total / 50);

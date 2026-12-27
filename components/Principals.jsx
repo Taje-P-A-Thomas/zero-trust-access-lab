@@ -6,20 +6,28 @@ import { PageHead, Card, Modal, Empty } from '@pillar/core/ui';
 import { api } from '@pillar/core/fmt';
 import { effectiveRoles } from '@/lib/policy';
 
+/** @typedef {import('@/lib/types').Principal} Principal */
+/** A person or service being added (no id yet) or edited. */
+/** @typedef {Omit<Principal, 'id'> & { id?: number }} PrincipalDraft */
+/** @type {PrincipalDraft} */
 const blank = { name: '', kind: 'human', team: '', mfa: true, active: true, role_ids: [] };
+/** @param {{ model: import('@/lib/types').Model }} props */
 export default function Principals({ model }) {
   const router = useRouter();
   const [list, setList] = useState(model.principals);
-  const [ed, setEd] = useState(null);
+  const [ed, setEd] = useState(/** @type {PrincipalDraft | null} */ (null));
   const [err, setErr] = useState('');
   const roleBy = Object.fromEntries(model.roles.map((r) => [r.id, r]));
+  /** @param {import('react').FormEvent} e */
   async function save(e) {
+    // The form is only on screen while someone is being edited.
+    const draft = /** @type {PrincipalDraft} */ (ed);
     e.preventDefault();
     setErr('');
     try {
-      const r = ed.id
-        ? await api(`/api/principals/${ed.id}`, { method: 'PATCH', body: ed })
-        : await api('/api/principals', { body: ed });
+      const r = draft.id
+        ? await api(`/api/principals/${draft.id}`, { method: 'PATCH', body: draft })
+        : await api('/api/principals', { body: draft });
       setList((xs) =>
         [...xs.filter((x) => x.id !== r.principal.id), r.principal].sort((a, b) =>
           a.name.localeCompare(b.name),
@@ -28,26 +36,31 @@ export default function Principals({ model }) {
       setEd(null);
       router.refresh();
     } catch (e) {
-      setErr(e.message);
+      setErr(/** @type {Error} */ (e).message);
     }
   }
   async function del() {
+    // Delete is a button in the edit dialog.
+    const gone = /** @type {PrincipalDraft} */ (ed);
     try {
-      await api(`/api/principals/${ed.id}`, { method: 'DELETE', body: {} });
-      setList((xs) => xs.filter((x) => x.id !== ed.id));
+      await api(`/api/principals/${gone.id}`, { method: 'DELETE', body: {} });
+      setList((xs) => xs.filter((x) => x.id !== gone.id));
       setEd(null);
       router.refresh();
     } catch (e) {
-      setErr(e.message);
+      setErr(/** @type {Error} */ (e).message);
     }
   }
-  const flags = (p) =>
-    [
-      !p.active && ['bad', 'Disabled'],
-      p.kind === 'human' && !p.mfa && ['warn', 'No MFA'],
-      !p.role_ids.length && ['warn', 'No roles'],
-      p.role_ids.length > 2 && ['warn', 'Many roles'],
-    ].filter(Boolean);
+  /** Warnings to show next to someone: [tone, text]. */
+  const flags = (/** @type {Principal} */ p) =>
+    /** @type {[string, string][]} */ (
+      [
+        !p.active && ['bad', 'Disabled'],
+        p.kind === 'human' && !p.mfa && ['warn', 'No MFA'],
+        !p.role_ids.length && ['warn', 'No roles'],
+        p.role_ids.length > 2 && ['warn', 'Many roles'],
+      ].filter(Boolean)
+    );
   return (
     <>
       <PageHead
@@ -154,7 +167,12 @@ export default function Principals({ model }) {
               autoFocus
             />
             <label className="f">Type</label>
-            <select value={ed.kind} onChange={(e) => setEd({ ...ed, kind: e.target.value })}>
+            <select
+              value={ed.kind}
+              onChange={(e) =>
+                setEd({ ...ed, kind: /** @type {'human' | 'service'} */ (e.target.value) })
+              }
+            >
               <option value="human">Person</option>
               <option value="service">Service (machine identity)</option>
             </select>

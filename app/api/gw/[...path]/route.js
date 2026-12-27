@@ -6,17 +6,22 @@ export const dynamic = 'force-dynamic';
 //   x-act-as: principal id, x-mfa: true|false, x-network: office|vpn|public, x-hour: 0-23, x-amount: number
 // GET /api/gw/payments → read, POST → create, PATCH /payments/7 → update, DELETE → delete,
 // POST /payments/7/approve → approve, GET /payments/export → export.
+/** @param {string} method @param {string[]} parts @returns {string | undefined} */
 function actionOf(method, parts) {
   if (method === 'GET') return parts.at(-1) === 'export' ? 'export' : 'read';
   if (method === 'POST') return parts.at(-1) === 'approve' ? 'approve' : 'create';
-  return { PATCH: 'update', PUT: 'update', DELETE: 'delete' }[method];
+  return /** @type {Record<string, string>} */ ({
+    PATCH: 'update',
+    PUT: 'update',
+    DELETE: 'delete',
+  })[method];
 }
-const gw = (method) =>
+const gw = (/** @type {string} */ method) =>
   handler(db, async ({ user, req, params, body }) => {
-    const parts = (params.path || []).map(String).slice(0, 4);
+    const parts = /** @type {string[]} */ (params.path || []).map(String).slice(0, 4);
     const action = actionOf(method, parts);
     if (!action || !parts[0]) throw fail(400, 'Unsupported request.');
-    const h = (k) => req.headers.get(k);
+    const h = (/** @type {string} */ k) => req.headers.get(k);
     const ctx = ctxFrom({
       mfa: h('x-mfa'),
       network: h('x-network') || undefined,
@@ -44,7 +49,8 @@ const gw = (method) =>
         );
       return Response.json({
         ok: true,
-        resource: resource.slug,
+        // Allowed, so the resource exists.
+        resource: /** @type {import('@/lib/types').Resource} */ (resource).slug,
         action,
         audit_seq: row.seq,
         data: action === 'read' ? [{ id: 1042, note: 'Sample record (fictional)' }] : { id: 1042 },

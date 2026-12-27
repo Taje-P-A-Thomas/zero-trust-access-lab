@@ -5,7 +5,16 @@ import { PageHead, Card, Modal, Empty } from '@pillar/core/ui';
 import { api } from '@pillar/core/fmt';
 import { ACTIONS, LEVELS, NETWORKS, effectiveRoles } from '@/lib/policy';
 
+/** @typedef {import('@/lib/types').Role} Role */
+/** @typedef {import('@/lib/types').Resource} Resource */
+/** @typedef {import('@/lib/types').Grant} Grant */
+/** @typedef {import('@/lib/types').Conditions} Conditions */
+/** A role being added (no id yet) or edited. */
+/** @typedef {Omit<Role, 'id'> & { id?: number }} RoleDraft */
+/** @typedef {Omit<Resource, 'id' | 'position'> & { id?: number, position?: number }} ResourceDraft */
+/** @type {Record<string, string>} one-letter labels */
 const AB = { read: 'R', create: 'C', update: 'U', delete: 'D', approve: 'A', export: 'E' };
+/** @param {Conditions} [c] */
 const condText = (c = {}) =>
   [
     c.require_mfa && 'MFA',
@@ -15,17 +24,21 @@ const condText = (c = {}) =>
   ]
     .filter(Boolean)
     .join(', ');
+/** @param {{ model: import('@/lib/types').Model }} props */
 export default function Matrix({ model }) {
   const router = useRouter();
   const [roles, setRoles] = useState(model.roles);
   const [resources, setResources] = useState(model.resources);
   const [grants, setGrants] = useState(model.grants);
-  const [cell, setCell] = useState(null);
-  const [er, setEr] = useState(null);
-  const [eres, setEres] = useState(null);
+  // The cell (role and resource) open for editing.
+  const [cell, setCell] = useState(/** @type {{ role: number, res: number } | null} */ (null));
+  const [er, setEr] = useState(/** @type {RoleDraft | null} */ (null));
+  const [eres, setEres] = useState(/** @type {ResourceDraft | null} */ (null));
   const [err, setErr] = useState('');
+  /** @param {number} role @param {number} res @param {string} a */
   const g = (role, res, a) =>
     grants.find((x) => x.role_id === role && x.resource_id === res && x.action === a);
+  /** @param {number} role @param {number} res @param {string} a */
   const inherited = (role, res, a) => {
     const chain = effectiveRoles([role], roles).slice(1);
     for (const r of chain) {
@@ -34,6 +47,11 @@ export default function Matrix({ model }) {
     }
     return null;
   };
+  /**
+   * Sets, changes or clears (effect null) one action's grant.
+   * @param {number} role @param {number} res @param {string} a
+   * @param {'allow' | 'deny' | null} effect @param {Conditions} conditions
+   */
   async function setGrant(role, res, a, effect, conditions) {
     setErr('');
     try {
@@ -47,47 +65,55 @@ export default function Matrix({ model }) {
       ]);
       router.refresh();
     } catch (e) {
-      setErr(e.message);
+      setErr(/** @type {Error} */ (e).message);
     }
   }
+  /** @param {import('react').FormEvent} e */
   async function saveRole(e) {
+    // The form is only on screen while a role is being edited.
+    const draft = /** @type {RoleDraft} */ (er);
     e.preventDefault();
     setErr('');
     try {
-      const r = er.id
-        ? await api(`/api/roles/${er.id}`, { method: 'PATCH', body: er })
-        : await api('/api/roles', { body: er });
+      const r = draft.id
+        ? await api(`/api/roles/${draft.id}`, { method: 'PATCH', body: draft })
+        : await api('/api/roles', { body: draft });
       setRoles((xs) =>
         [...xs.filter((x) => x.id !== r.role.id), r.role].sort((a, b) => a.id - b.id),
       );
       setEr(null);
       router.refresh();
     } catch (e) {
-      setErr(e.message);
+      setErr(/** @type {Error} */ (e).message);
     }
   }
   async function delRole() {
+    // Delete is offered only for a saved role.
+    const gone = /** @type {RoleDraft & { id: number }} */ (er);
     try {
-      await api(`/api/roles/${er.id}`, { method: 'DELETE', body: {} });
+      await api(`/api/roles/${gone.id}`, { method: 'DELETE', body: {} });
       setRoles((xs) =>
         xs
-          .filter((x) => x.id !== er.id)
-          .map((x) => (x.parent_id === er.id ? { ...x, parent_id: null } : x)),
+          .filter((x) => x.id !== gone.id)
+          .map((x) => (x.parent_id === gone.id ? { ...x, parent_id: null } : x)),
       );
-      setGrants((xs) => xs.filter((x) => x.role_id !== er.id));
+      setGrants((xs) => xs.filter((x) => x.role_id !== gone.id));
       setEr(null);
       router.refresh();
     } catch (e) {
-      setErr(e.message);
+      setErr(/** @type {Error} */ (e).message);
     }
   }
+  /** @param {import('react').FormEvent} e */
   async function saveRes(e) {
+    // The form is only on screen while a resource is being edited.
+    const draft = /** @type {ResourceDraft} */ (eres);
     e.preventDefault();
     setErr('');
     try {
-      const r = eres.id
-        ? await api(`/api/resources/${eres.id}`, { method: 'PATCH', body: eres })
-        : await api('/api/resources', { body: eres });
+      const r = draft.id
+        ? await api(`/api/resources/${draft.id}`, { method: 'PATCH', body: draft })
+        : await api('/api/resources', { body: draft });
       setResources((xs) =>
         [...xs.filter((x) => x.id !== r.resource.id), r.resource].sort(
           (a, b) => a.position - b.position,
@@ -96,18 +122,20 @@ export default function Matrix({ model }) {
       setEres(null);
       router.refresh();
     } catch (e) {
-      setErr(e.message);
+      setErr(/** @type {Error} */ (e).message);
     }
   }
   async function delRes() {
+    // Delete is offered only for a saved resource.
+    const gone = /** @type {ResourceDraft & { id: number }} */ (eres);
     try {
-      await api(`/api/resources/${eres.id}`, { method: 'DELETE', body: {} });
-      setResources((xs) => xs.filter((x) => x.id !== eres.id));
-      setGrants((xs) => xs.filter((x) => x.resource_id !== eres.id));
+      await api(`/api/resources/${gone.id}`, { method: 'DELETE', body: {} });
+      setResources((xs) => xs.filter((x) => x.id !== gone.id));
+      setGrants((xs) => xs.filter((x) => x.resource_id !== gone.id));
       setEres(null);
       router.refresh();
     } catch (e) {
-      setErr(e.message);
+      setErr(/** @type {Error} */ (e).message);
     }
   }
   const role = cell && roles.find((r) => r.id === cell.role);
@@ -357,7 +385,12 @@ export default function Matrix({ model }) {
             <label className="f">Sensitivity</label>
             <select
               value={eres.level}
-              onChange={(e) => setEres({ ...eres, level: e.target.value })}
+              onChange={(e) =>
+                setEres({
+                  ...eres,
+                  level: /** @type {import('@/lib/types').Level} */ (e.target.value),
+                })
+              }
             >
               {LEVELS.map((l) => (
                 <option key={l}>{l}</option>
@@ -379,13 +412,18 @@ export default function Matrix({ model }) {
     </>
   );
 }
+/**
+ * One action's setting in the cell editor.
+ * @param {{ a: string, grant: Grant | undefined, inh: (Grant & { from: string }) | null,
+ *   onSave: (eff: 'allow' | 'deny' | null, cond: Conditions) => void }} props
+ */
 function ActionRow({ a, grant, inh, onSave }) {
-  const [eff, setEff] = useState(grant?.effect || '');
-  const [c, setC] = useState(grant?.conditions || {});
+  const [eff, setEff] = useState(/** @type {'allow' | 'deny' | ''} */ (grant?.effect || ''));
+  const [c, setC] = useState(/** @type {Conditions} */ (grant?.conditions || {}));
   const dirty =
     (grant?.effect || '') !== eff ||
     JSON.stringify(grant?.conditions || {}) !== JSON.stringify(eff === 'allow' ? c : {});
-  const tog = (n) => {
+  const tog = (/** @type {import('@/lib/types').Network} */ n) => {
     const s = new Set(c.networks || NETWORKS);
     s.has(n) ? s.delete(n) : s.add(n);
     const arr = NETWORKS.filter((x) => s.has(x));
@@ -395,7 +433,11 @@ function ActionRow({ a, grant, inh, onSave }) {
     <div className="arow">
       <div className="row">
         <b style={{ width: 70, textTransform: 'capitalize' }}>{a}</b>
-        <select value={eff} onChange={(e) => setEff(e.target.value)} style={{ width: 'auto' }}>
+        <select
+          value={eff}
+          onChange={(e) => setEff(/** @type {'allow' | 'deny' | ''} */ (e.target.value))}
+          style={{ width: 'auto' }}
+        >
           <option value="">Not set{inh ? ` (inherits ${inh.effect} from ${inh.from})` : ''}</option>
           <option value="allow">Allow</option>
           <option value="deny">Deny</option>
@@ -447,7 +489,9 @@ function ActionRow({ a, grant, inh, onSave }) {
                 min="0"
                 max="23"
                 value={c.hours[0]}
-                onChange={(e) => setC({ ...c, hours: [+e.target.value, c.hours[1]] })}
+                onChange={(e) =>
+                  setC({ ...c, hours: [+e.target.value, /** @type {number[]} */ (c.hours)[1]] })
+                }
               />{' '}
               to{' '}
               <input
@@ -455,7 +499,9 @@ function ActionRow({ a, grant, inh, onSave }) {
                 min="1"
                 max="24"
                 value={c.hours[1]}
-                onChange={(e) => setC({ ...c, hours: [c.hours[0], +e.target.value] })}
+                onChange={(e) =>
+                  setC({ ...c, hours: [/** @type {number[]} */ (c.hours)[0], +e.target.value] })
+                }
               />
             </span>
           )}

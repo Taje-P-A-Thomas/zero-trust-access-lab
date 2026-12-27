@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { PageHead, Card, Kpi, Chart, Empty } from '@pillar/core/ui';
 import { F } from '@pillar/core/fmt';
 import { BASELINE } from '@/lib/policy';
+/** @type {Record<string, string>} */
 export const RULE_LABEL = {
   identity: 'Unknown or disabled identity',
   'mfa-critical': 'Critical resource without MFA',
@@ -13,13 +14,17 @@ export const RULE_LABEL = {
   allow: 'Allowed',
 };
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+/** @param {string} h YYYY-MM-DDTHH */
 const hourName = (h) => `${+h.slice(8, 10)} ${MON[+h.slice(5, 7) - 1]}, ${h.slice(11, 13)}:00`;
 // Hours come back only when they had traffic; fill the quiet hours with zeros so bars line up with time.
+/** @typedef {import('@/lib/data').AuditStats} AuditStats */
+/** @param {AuditStats['byHour']} rows @returns {AuditStats['byHour']} */
 function fillHours(rows) {
   if (!rows.length) return rows;
   const by = Object.fromEntries(rows.map((r) => [r.h, r]));
   const t0 = Date.parse(rows[0].h + ':00:00Z'),
     t1 = Date.parse(rows[rows.length - 1].h + ':00:00Z');
+  /** @type {AuditStats['byHour']} */
   const out = [];
   for (let t = t0; t <= t1; t += 3600e3) {
     const h = new Date(t).toISOString().slice(0, 13);
@@ -27,6 +32,10 @@ function fillHours(rows) {
   }
   return out;
 }
+/**
+ * @param {{ model: import('@/lib/types').Model, stats: AuditStats, chain: import('@/lib/types').ChainCheck,
+ *   recent: import('@/lib/types').AuditRow[] }} props
+ */
 export default function Overview({ model, stats, chain, recent }) {
   const t = stats.totals;
   const hours = fillHours(stats.byHour);

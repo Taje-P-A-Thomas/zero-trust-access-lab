@@ -14,7 +14,8 @@ export const PATCH = handler(db, async ({ user, params, body }) => {
     if (!r) throw fail(404, 'Resource not found.');
     return { resource: r };
   } catch (e) {
-    if (e.code === '23505') throw fail(409, 'A resource with that API name already exists.');
+    if (/** @type {Error & { code?: string }} */ (e).code === '23505')
+      throw fail(409, 'A resource with that API name already exists.');
     throw e;
   }
 });

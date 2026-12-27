@@ -8,13 +8,17 @@ register('./helpers/next-resolve.mjs', import.meta.url);
 const { ctxFrom, pathFor, verbFor } = await import('../lib/request.js');
 const { conditions, slug } = await import('../lib/validate.js');
 
+/** @type {import('../lib/types.js').PolicyRole[]} */
 const roles = [
   { id: 1, name: 'Staff', parent_id: null },
   { id: 2, name: 'Finance', parent_id: 1 },
   { id: 3, name: 'Contractor', parent_id: null },
 ];
+/** @type {import('../lib/types.js').PolicyResource} */
 const payments = { id: 10, name: 'Payments', level: 'critical' };
+/** @type {import('../lib/types.js').PolicyResource} */
 const wiki = { id: 11, name: 'Wiki', level: 'low' };
+/** @type {import('../lib/types.js').PolicyGrant[]} */
 const grants = [
   { role_id: 1, resource_id: 11, action: 'read', effect: 'allow', conditions: {} },
   {
@@ -27,7 +31,9 @@ const grants = [
   { role_id: 3, resource_id: 11, action: 'read', effect: 'deny', conditions: {} },
 ];
 const alice = { name: 'Alice', active: true, role_ids: [2] };
+/** @type {import('../lib/types.js').Ctx} */
 const office = { mfa: true, network: 'office', hour: 10 };
+/** @param {Partial<Parameters<typeof decide>[0]>} [over] */
 const ask = (over) =>
   decide({
     principal: alice,
@@ -86,6 +92,7 @@ test('an explicit deny beats an inherited allow, and no grant means no', () => {
 });
 
 test('audit entries hash into a tamper-evident chain', () => {
+  /** @type {import('../lib/chain.js').Hashed} */
   const e = {
     ts: '2026-12-01T10:00:00Z',
     principal_name: 'Alice',
