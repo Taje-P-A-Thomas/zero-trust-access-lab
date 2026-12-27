@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { PageHead, Card, Kpi, Chart, Empty } from '@pillar/core/ui';
 import { F } from '@pillar/core/fmt';
 import { BASELINE } from '@/lib/policy';
+import { useDateFormat } from '@pillar/core/date-format';
 /** @type {Record<string, string>} */
 export const RULE_LABEL = {
   identity: 'Unknown or disabled identity',
@@ -37,6 +38,7 @@ function fillHours(rows) {
  *   recent: import('@/lib/types').AuditRow[] }} props
  */
 export default function Overview({ model, stats, chain, recent }) {
+  const df = useDateFormat();
   const t = stats.totals;
   const hours = fillHours(stats.byHour);
   return (
@@ -154,7 +156,7 @@ export default function Overview({ model, stats, chain, recent }) {
               <tbody>
                 {recent.map((r) => (
                   <tr key={r.id}>
-                    <td>{F.dt(r.ts)}</td>
+                    <td>{F.dt(r.ts, df)}</td>
                     <td>{r.principal_name}</td>
                     <td className="mono">
                       {r.method} {r.path}

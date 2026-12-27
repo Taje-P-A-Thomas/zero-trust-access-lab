@@ -4,12 +4,14 @@ import { useRouter } from 'next/navigation';
 import { PageHead, Card, Modal } from '@pillar/core/ui';
 import { F, api } from '@pillar/core/fmt';
 import { RULE_LABEL } from './Overview';
+import { useDateFormat } from '@pillar/core/date-format';
 
 /** @typedef {import('@/lib/types').AuditRow} AuditRow */
 /**
  * @param {{ model: import('@/lib/types').Model, first: { rows: AuditRow[], total: number } }} props
  */
 export default function Audit({ model, first }) {
+  const df = useDateFormat();
   const router = useRouter();
   const [data, setData] = useState(first);
   const [f, setF] = useState({ decision: '', principal: '', resource: '', q: '' });
@@ -183,7 +185,7 @@ export default function Audit({ model, first }) {
               {data.rows.map((r) => (
                 <tr key={r.id} onClick={() => setRow(r)} className="clickable">
                   <td className="note">{r.seq}</td>
-                  <td style={{ whiteSpace: 'nowrap' }}>{F.dt(r.ts)}</td>
+                  <td style={{ whiteSpace: 'nowrap' }}>{F.dt(r.ts, df)}</td>
                   <td>{r.principal_name}</td>
                   <td className="mono">
                     {r.method} {r.path}
@@ -246,7 +248,7 @@ export default function Audit({ model, first }) {
                   {row.method} {row.path}
                 </div>
                 <div className="note">
-                  {F.dt(row.ts)} · via {row.source}
+                  {F.dt(row.ts, df)} · via {row.source}
                 </div>
               </div>
               <div>
