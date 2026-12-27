@@ -21,8 +21,8 @@ export default function Audit({ model, first }) {
     try {
       const qs = new URLSearchParams({
         ...Object.fromEntries(Object.entries(nf).filter(([, v]) => v)),
-        limit: 50,
-        offset: p * 50,
+        limit: '50',
+        offset: String(p * 50),
       });
       setData(await api('/api/audit?' + qs));
       setPage(p);
