@@ -8,7 +8,16 @@ Design who can do what, then watch every request get checked by a live policy en
 **Portfolio pillar:** Data & Governance  
 **More of my work:** [all projects](https://github.com/Taje-P-A-Thomas?tab=repositories)
 
-![Screenshot](docs/screenshot.jpg)
+## Screenshots
+
+![Access overview: decisions per hour, why requests were denied and the audit chain check](docs/screenshots/overview.jpg)
+_Access overview: decisions per hour, why requests were denied and the audit chain check._
+
+![Access matrix: roles by resources, with inherited and conditional permissions](docs/screenshots/access-matrix.jpg)
+_Access matrix: roles by resources, with inherited and conditional permissions._
+
+![Owner view (read-only in the demo): accounts, data health and records by table](docs/screenshots/owner-view.jpg)
+_Owner view (read-only in the demo): accounts, data health and records by table._
 
 ## The problem
 
