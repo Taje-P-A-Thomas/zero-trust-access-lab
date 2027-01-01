@@ -4,6 +4,8 @@
 
 Design who can do what, then watch every request get checked by a live policy engine and written to a tamper-evident audit log.
 
+Designed and Developed by Tajé Pierre André Thomas.
+
 **Live demo:** https://taje-rbac-security-matrix.vercel.app  
 **Portfolio pillar:** Data & Governance  
 **More of my work:** [all projects](https://github.com/Taje-P-A-Thomas?tab=repositories)
